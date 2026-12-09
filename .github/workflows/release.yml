@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  agent-binaries:
+    name: Agent binary · ${{ matrix.name }}
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64, file: scanbridge-agent.exe }
+          - { os: macos-latest, name: macos-arm64, file: scanbridge-agent }
+          - { os: macos-13, name: macos-x64, file: scanbridge-agent }
+          - { os: ubuntu-latest, name: linux-x64, file: scanbridge-agent }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, file: scanbridge-agent }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check versions match the tag
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          node -e "const v=process.argv[1]; for (const p of ['agent/package.json','js/package.json']) { const j=require('./'+p); if (j.version!==v) { console.error(p+' is '+j.version+', tag is '+v); process.exit(1);} }" "$v"
+          grep -q "VERSION = '$v'" src/Scanner.php
+      - run: node scripts/build-sea.js
+        working-directory: agent
+      - name: Smoke test
+        shell: bash
+        run: agent/dist/${{ matrix.file }} version
+      - name: Rename
+        shell: bash
+        run: |
+          ext=""; [[ "${{ matrix.file }}" == *.exe ]] && ext=".exe"
+          mv "agent/dist/${{ matrix.file }}" "scanbridge-agent-${{ matrix.name }}${ext}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-${{ matrix.name }}
+          path: scanbridge-agent-${{ matrix.name }}*
+
+  github-release:
+    needs: agent-binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: binaries
+          merge-multiple: true
+      - name: Checksums
+        run: cd binaries && sha256sum * > SHA256SUMS.txt
+      - name: Release notes from CHANGELOG
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md" > notes.md
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" binaries/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    # Opt-in: set the repository variable PUBLISH_NPM=true and the secret NPM_TOKEN.
+    if: ${{ vars.PUBLISH_NPM == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm publish --provenance --access public
+        working-directory: agent
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish --provenance --access public
+        working-directory: js
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

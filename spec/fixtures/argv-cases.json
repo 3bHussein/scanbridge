@@ -1,0 +1,122 @@
+{
+  "$comment": "Shared test vectors: friendly options -> canonical options -> NAPS2 argv. Run by tests/Unit/SharedFixturesTest.php and agent/test/options.test.js.",
+  "cases": [
+    {
+      "name": "basic scan from the README",
+      "input": { "driver": "twain", "source": "duplex", "dpi": 300, "format": "pdf", "ocr": true },
+      "format": "pdf",
+      "argv": ["--noprofile", "--driver=twain", "--source=duplex", "--dpi=300", "--enableocr"]
+    },
+    {
+      "name": "aliases and value normalisation",
+      "input": { "driver": "WIA", "source": "adf", "color": "grayscale", "paperSize": "A4", "resolution": "200" },
+      "argv": ["--noprofile", "--driver=wia", "--source=feeder", "--pagesize=a4", "--dpi=200", "--bitdepth=gray"]
+    },
+    {
+      "name": "custom page size and black & white",
+      "input": { "pageSize": "8.5x11in", "mode": "mono", "deskew": true, "rotate": 90 },
+      "argv": ["--noprofile", "--pagesize=8.5x11in", "--bitdepth=bw", "--deskew", "--rotate=90"]
+    },
+    {
+      "name": "profile instead of noprofile",
+      "input": { "profile": "Office ADF", "number": 3, "delay": 2000, "firstNow": true },
+      "argv": ["--number=3", "--delay=2000", "--firstnow", "--profile=Office ADF"]
+    },
+    {
+      "name": "OCR languages as array",
+      "input": { "ocr": ["eng", "fra", "chi_sim"] },
+      "argv": ["--noprofile", "--ocrlang=eng+fra+chi_sim"]
+    },
+    {
+      "name": "OCR disabled",
+      "input": { "ocr": false },
+      "argv": ["--noprofile", "--disableocr"]
+    },
+    {
+      "name": "PDF metadata and PDF/A shorthand",
+      "input": { "pdf": { "title": "Invoice -v --force", "author": "Ann", "subject": "Q4", "keywords": "a, b", "compat": "pdfa2b" } },
+      "argv": ["--noprofile", "--pdftitle=Invoice -v --force", "--pdfauthor=Ann", "--pdfsubject=Q4", "--pdfkeywords=a, b", "--pdfcompat=A2-b"]
+    },
+    {
+      "name": "saved metadata and encryption flags",
+      "input": { "pdf": { "useSavedMetadata": true, "useSavedEncryption": true } },
+      "argv": ["--noprofile", "--usesavedmetadata", "--usesavedencryptconfig"]
+    },
+    {
+      "name": "order options",
+      "input": { "order": ["altDeinterleave", "reverse"] },
+      "argv": ["--noprofile", "--altdeinterleave", "--reverse"]
+    },
+    {
+      "name": "split by size",
+      "input": { "split": 2 },
+      "argv": ["--noprofile", "--splitsize=2"]
+    },
+    {
+      "name": "split per scan",
+      "input": { "split": "scans", "number": 2 },
+      "argv": ["--number=2", "--noprofile", "--splitscans"]
+    },
+    {
+      "name": "split at patch-t",
+      "input": { "split": "patch-t" },
+      "argv": ["--noprofile", "--splitpatcht"]
+    },
+    {
+      "name": "image options",
+      "input": { "format": "tiff", "tiffCompression": "ccitt4", "jpegQuality": 85 },
+      "format": "tiff",
+      "argv": ["--noprofile", "--jpegquality=85", "--tiffcomp=ccitt4"]
+    },
+    {
+      "name": "email options",
+      "input": { "email": { "filename": "scan-$(YYYY).pdf", "to": ["a@example.com", "b@example.org"], "subject": "Scan $(DD)", "body": "Line 1\nLine 2", "autoSend": true, "silentSend": true } },
+      "argv": ["--email=scan-$(YYYY).pdf", "--noprofile", "--subject=Scan $(DD)", "--body=Line 1\nLine 2", "--to=a@example.com,b@example.org", "--autosend", "--silentsend"]
+    },
+    {
+      "name": "import password and false flags are dropped",
+      "input": { "importPassword": "-p4ss", "deskew": false, "reverse": false },
+      "argv": ["--importpassword=-p4ss", "--noprofile"]
+    },
+    {
+      "name": "autosave skips implicit noprofile",
+      "input": { "autosave": true, "profile": "Daily" },
+      "argv": ["--autosave", "--profile=Daily"]
+    }
+  ],
+  "invalid": [
+    { "name": "dpi out of range", "input": { "dpi": 99999 }, "errors": ["dpi"] },
+    { "name": "unknown source", "input": { "source": "tray" }, "errors": ["source"] },
+    { "name": "bad page size", "input": { "pageSize": "huge" }, "errors": ["pageSize"] },
+    { "name": "bad OCR language", "input": { "ocr": "english" }, "errors": ["ocrLang"] },
+    { "name": "two split modes", "input": { "split": true, "splitSize": 3 }, "errors": ["split"] },
+    { "name": "two order modes", "input": { "order": ["interleave", "deinterleave"] }, "errors": ["order"] },
+    { "name": "profile with noProfile", "input": { "profile": "x", "noProfile": true }, "errors": ["profile"] },
+    { "name": "email subject without email", "input": { "subject": "hi" }, "errors": ["subject"] },
+    { "name": "silentSend without autoSend", "input": { "email": { "filename": "a.pdf", "silentSend": true } }, "errors": ["silentSend"] },
+    { "name": "bad recipient", "input": { "email": { "filename": "a.pdf", "to": "not-an-email" } }, "errors": ["to"] },
+    { "name": "email filename with directory", "input": { "email": "../x.pdf" }, "errors": ["email"] },
+    { "name": "control characters in title", "input": { "pdf": { "title": "a\u0000b" } }, "errors": ["pdfTitle"] },
+    { "name": "newline in single-line text", "input": { "device": "Scanner\n--force" }, "errors": ["device"] },
+    { "name": "jpeg quality too high", "input": { "jpegQuality": 101 }, "errors": ["jpegQuality"] },
+    { "name": "unknown driver", "input": { "driver": "usb" }, "errors": ["driver"] }
+  ],
+  "normalizeErrors": [
+    { "name": "unknown key", "input": { "bogus": 1 }, "errors": ["bogus"] },
+    { "name": "unknown format", "input": { "format": "docx" }, "errors": ["format"] },
+    { "name": "unknown order", "input": { "order": "shuffle" }, "errors": ["order"] },
+    { "name": "unknown split", "input": { "split": "chapters" }, "errors": ["split"] },
+    { "name": "unknown pdf key", "input": { "pdf": { "colour": "red" } }, "errors": ["pdf.colour"] },
+    { "name": "encryption without password", "input": { "encryption": { "allowPrinting": false } }, "errors": ["encryption"] }
+  ],
+  "policy": [
+    { "name": "output is internal", "options": { "output": "C:/x.pdf" }, "errors": ["output"] },
+    { "name": "import is internal", "options": { "import": "/etc/passwd" }, "errors": ["import"] },
+    { "name": "encryptConfig is internal", "options": { "encryptConfig": "/tmp/x.xml" }, "errors": ["encryptConfig"] },
+    { "name": "interactive options denied", "options": { "waitScan": true, "wait": true, "progress": true }, "errors": ["waitScan", "wait", "progress"] },
+    { "name": "email disabled by default", "options": { "email": "a.pdf", "to": "a@b.co" }, "errors": ["email", "to"] },
+    { "name": "email enabled", "options": { "email": "a.pdf" }, "features": { "email": true }, "errors": [] },
+    { "name": "profiles disabled by default", "options": { "profile": "x" }, "errors": ["profile"] },
+    { "name": "scan options allowed", "options": { "driver": "wia", "dpi": 300, "noProfile": true }, "errors": [] }
+  ]
+}

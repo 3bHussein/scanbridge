@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ScanBridge — custom UI with the JavaScript SDK</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+  #pages img { width: 120px; margin: 4px; border: 1px solid #ccc; }
+  #log { font: 12px monospace; white-space: pre-wrap; color: #555; }
+</style>
+</head>
+<body>
+<h1>Custom scanning UI</h1>
+<p id="state">Checking agent…</p>
+<div id="pair" hidden>
+  <button id="request">Connect scanner</button>
+  <input id="code" placeholder="6-digit code" inputmode="numeric"> <button id="confirm">Confirm</button>
+</div>
+<div id="app" hidden>
+  <select id="devices"></select>
+  <button id="scan">Scan</button>
+  <button id="export">Download PDF</button>
+  <button id="upload">Upload</button>
+  <div id="pages"></div>
+</div>
+<pre id="log"></pre>
+
+<script type="module">
+  import { ScanBridgeClient, uploadFiles } from '../../js/src/scanbridge.js';
+
+  const $ = (id) => document.getElementById(id);
+  const log = (m) => ($('log').textContent = m + '\n' + $('log').textContent);
+  const client = new ScanBridgeClient({ clientName: 'Custom UI example' });
+  let session;
+  let pairing;
+
+  async function init() {
+    const status = await client.status();
+    if (!status.reachable) {
+      $('state').textContent = 'Agent not running. Start scanbridge-agent and reload.';
+      return;
+    }
+    if (!status.paired) {
+      $('state').textContent = 'Not connected.';
+      $('pair').hidden = false;
+      return;
+    }
+    $('state').textContent = `Connected (NAPS2 ${status.naps2.version}).`;
+    $('pair').hidden = true;
+    $('app').hidden = false;
+    const caps = await client.capabilities();
+    const devices = await client.devices(caps.defaultDriver);
+    $('devices').replaceChildren(...devices.map((d, i) => new Option(`${d.name} (${d.driver})`, String(i))));
+    $('devices').devices = devices;
+    session = await client.createSession();
+  }
+
+  $('request').onclick = async () => {
+    pairing = await client.requestPairing();
+    log('Enter the code shown by the agent.');
+  };
+  $('confirm').onclick = async () => {
+    await client.confirmPairing(pairing.pairingId, $('code').value);
+    init();
+  };
+  $('scan').onclick = async () => {
+    const d = $('devices').devices[$('devices').value];
+    await session.scan({ driver: d.driver, device: d.name, dpi: 200 }, { onProgress: (e) => log(e.message) });
+    $('pages').innerHTML = '';
+    for (const p of session.pages) {
+      const img = new Image();
+      img.src = await session.pageUrl(p.id);
+      $('pages').append(img);
+    }
+  };
+  $('export').onclick = async () => {
+    const result = await session.export({ format: 'pdf', filename: 'scan-$(YYYY)$(MM)$(DD)' }, { onProgress: (e) => log(e.message) });
+    await result.file.download();
+  };
+  $('upload').onclick = async () => {
+    const result = await session.export({ format: 'pdf' });
+    const response = await uploadFiles('/upload.php', result.files, { csrfToken: 'your-csrf-token' });
+    log(JSON.stringify(response));
+  };
+
+  init().catch((e) => log(`${e.code}: ${e.message}`));
+</script>
+</body>
+</html>

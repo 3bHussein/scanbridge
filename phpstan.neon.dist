@@ -1,0 +1,7 @@
+parameters:
+    level: 6
+    paths:
+        - src
+    tmpDir: .phpunit.cache/phpstan
+    # Public APIs re-check types at runtime because callers may pass anything.
+    treatPhpDocTypesAsCertain: false

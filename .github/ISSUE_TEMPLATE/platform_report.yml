@@ -1,0 +1,34 @@
+name: Platform test report
+description: Report ScanBridge working (or not) with your OS and scanner
+labels: [platform-report]
+body:
+  - type: input
+    id: os
+    attributes:
+      label: OS and version
+    validations:
+      required: true
+  - type: input
+    id: scanner
+    attributes:
+      label: Scanner model, connection and driver
+      placeholder: Epson ES-400, USB, sane
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What did you test successfully?
+      options:
+        - label: Device listing
+        - label: Flatbed scan
+        - label: Feeder scan
+        - label: Duplex scan
+        - label: OCR
+        - label: Browser UI through the agent
+        - label: Agent single executable
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes, problems, `scanbridge-agent doctor` output
+      render: text

@@ -1,0 +1,30 @@
+{
+  "$comment": "Real NAPS2.Console 8.6.1 output captured on Windows. Paths are examples.",
+  "errors": [
+    { "name": "scanner missing", "exitCode": 1, "output": "Beginning scan...\nThe selected scanner could not be found.", "code": "DEVICE_NOT_FOUND" },
+    { "name": "no feeder", "exitCode": 1, "output": "Beginning scan...\nStarting scan 1 of 1...\nThe selected scanner does not support using a feeder. If your scanner does have a feeder, try using a different driver.\n0 page(s) scanned.\nNo scanned pages to export.", "code": "SOURCE_UNSUPPORTED" },
+    { "name": "driver unsupported (exit 0)", "exitCode": 0, "output": "The \"Sane\" driver is not supported on this platform.", "code": "DRIVER_UNSUPPORTED" },
+    { "name": "OCR missing", "exitCode": 1, "output": "The OCR language \"eng\" is not installed. Run \"NAPS2.Console --install ocr-eng\" to install it.", "code": "OCR_LANGUAGE_MISSING" },
+    { "name": "file exists", "exitCode": 1, "output": "File already exists. Use --force to overwrite. Path: C:\\Users\\ann\\AppData\\Local\\Temp\\m.pdf", "code": "FILE_EXISTS", "notContains": "ann" },
+    { "name": "import failed", "exitCode": 1, "output": "Error importing file. Path: /home/ann/secret/nope.jpg\nNo scanned pages to export.", "code": "IMPORT_FAILED", "notContains": "secret", "contains": "could not be opened" },
+    { "name": "bad arguments (exit 0)", "exitCode": 0, "output": "NAPS2.Console 8.6.1\nCopyright 2009-2026 NAPS2 Contributors\n\nERROR(S):\n  Option 'dpi' is defined with a bad format.\n\n  -o, --output   The name...", "code": "INVALID_ARGUMENTS", "contains": "Option 'dpi' is defined with a bad format." },
+    { "name": "save failed", "exitCode": 1, "output": "Importing...\nAn error occurred when trying to save the file.", "code": "SAVE_FAILED", "contains": "different file name" },
+    { "name": "unknown failure", "exitCode": 1, "output": "Something odd at C:\\Data\\x.pdf", "code": "NAPS2_ERROR", "notContains": "Data" }
+  ],
+  "success": [
+    { "name": "merge", "exitCode": 0, "output": "Importing...\nImported file 1 of 2.\nImported file 2 of 2.\nExporting...\nExporting page 1 of 2.\nExporting page 2 of 2.\nSuccessfully saved PDF file to C:\\Users\\ann\\AppData\\Local\\Temp\\m.pdf" },
+    { "name": "scan", "exitCode": 0, "output": "Beginning scan...\nStarting scan 1 of 1...\nScanned page 1.\n1 page(s) scanned.\nExporting...\nExporting image 1 of 1...\nFinished saving images to /tmp/scan.jpg" },
+    { "name": "silent success", "exitCode": 0, "output": "" }
+  ],
+  "progress": [
+    { "line": "Starting scan 2 of 3...", "type": "scan.start", "current": 2, "total": 3 },
+    { "line": "Scanned page 4.", "type": "scan.page", "current": 4, "total": null },
+    { "line": "3 page(s) scanned.", "type": "scan.done", "current": 3, "total": null },
+    { "line": "Imported file 1 of 2.", "type": "import.file", "current": 1, "total": 2 },
+    { "line": "Exporting page 2 of 5.", "type": "export.page", "current": 2, "total": 5 },
+    { "line": "Exporting image 1 of 1...", "type": "export.page", "current": 1, "total": 1 },
+    { "line": "Successfully saved PDF file to C:\\x\\y.pdf", "type": "export.saved", "current": null, "total": null, "notContains": "y.pdf" },
+    { "line": "Beginning scan...", "type": null }
+  ],
+  "devices": { "output": "CanoScan LiDE 300\r\nHP OfficeJet 8020 [eSCL]\r\n\r\nCanoScan LiDE 300\r\n", "names": ["CanoScan LiDE 300", "HP OfficeJet 8020 [eSCL]"] }
+}

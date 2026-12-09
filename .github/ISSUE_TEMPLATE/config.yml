@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/tahir242/scanbridge/security/advisories/new
+    about: Report security issues privately.
+  - name: NAPS2 itself
+    url: https://github.com/cyanfish/naps2/issues
+    about: Problems in NAPS2 that also happen without ScanBridge.

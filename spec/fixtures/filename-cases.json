@@ -1,0 +1,26 @@
+{
+  "description": "Output file names (the filename option) checked by agent/src/options.js baseName() and src/Transport/LocalTransport.php. 'base' is the expected name without extension; 'error' a substring of the expected message.",
+  "valid": [
+    { "input": "", "base": "scan" },
+    { "input": "Invoice $(YYYY)-$(nnnn).pdf", "base": "Invoice $(YYYY)-$(nnnn)" },
+    { "input": "../../etc/x", "base": "x" },
+    { "input": "..\\..\\x.pdf", "base": "x" },
+    { "input": "Rechnung März (2).pdf", "base": "Rechnung März (2)" },
+    { "input": "console", "base": "console" },
+    { "input": "com10", "base": "com10" }
+  ],
+  "invalid": [
+    { "input": "a|b", "error": "Remove \"|\"" },
+    { "input": "Invoice <März> 2026?", "error": "Remove \"<\" \">\" \"?\"" },
+    { "input": ".hidden", "error": "start with a dot" },
+    { "input": "   ", "error": "Enter a file name" },
+    { "input": "report.", "error": "end with a dot" },
+    { "input": " report", "error": "start or end with a space" },
+    { "input": "report ", "error": "start or end with a space" },
+    { "input": "CON", "error": "reserved by Windows" },
+    { "input": "nul.pdf", "error": "reserved by Windows" },
+    { "input": "com1", "error": "reserved by Windows" },
+    { "input": "LPT9.txt", "error": "reserved by Windows" },
+    { "input": "aux.tar", "error": "reserved by Windows" }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@scanbridge/client",
+  "version": "1.0.0",
+  "description": "Browser SDK and <scanbridge-scanner> web component for ScanBridge: scan with NAPS2 from any web page.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/scanbridge.js",
+  "module": "src/scanbridge.js",
+  "exports": {
+    ".": "./src/scanbridge.js",
+    "./ui": "./src/scanbridge-ui.js"
+  },
+  "files": [
+    "src"
+  ],
+  "sideEffects": [
+    "./src/scanbridge-ui.js"
+  ],
+  "scripts": {
+    "test": "node --test test/client.test.mjs test/edit.test.mjs"
+  },
+  "keywords": ["scanner", "scanning", "naps2", "web-component", "pdf", "ocr"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tahir242/scanbridge.git",
+    "directory": "js"
+  }
+}

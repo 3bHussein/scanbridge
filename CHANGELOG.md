@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+The PHP package, the agent (`@scanbridge/agent`) and the browser SDK (`@scanbridge/client`) share one version number.
+
+## [Unreleased]
+
+## [1.0.0] - unreleased
+
+### Security
+- `UploadHandler` writes a deny-all `.htaccess` into a storage directory it creates, and the demo and example storage folders ship one, so Apache cannot list or serve saved scans. Docs explain keeping storage outside the web root.
+- The agent caps pending pairing requests at 5 across all origins (3 per origin), so sites cannot flood the user with pairing notifications.
+- Malformed percent-encoding in `X-Filename` / `X-Import-Password` is a 400 `INVALID_HEADER`, not a 500.
+- `Csrf::verify()` accepts any input type, so `_token[]=x` is a mismatch rather than a TypeError; the docs and demo answer CSRF failures with 403 (Apache turns 419 into 500).
+
+### Changed
+- Output file names: Windows reserved names (`CON`, `nul`, `COM1`…), blank names and names ending in a dot or space are rejected up front, and the message names the characters to remove. Agent and PHP share the rules (`spec/fixtures/filename-cases.json`).
+- `IMPORT_FAILED` and `SAVE_FAILED` carry plain messages ("The file could not be opened…", "…Try a different file name."); the UI prefixes import errors with the file name.
+- The UI runs one save action (Download, attach, upload) at a time, and asks before uploading an unchanged document again.
+
+### Added
+- **PHP SDK:**
+  - `Scanner::connect()` with local and agent transports.
+  - Operations: `devices`, `scan`, `import`, `merge`, `convert`, `split`, `installComponent`, `capabilities`.
+  - `Document` with placeholder-aware `save()`, and the `ScanOptions` builder.
+  - Progress, completion and failure listeners, cancellation and timeouts.
+  - Upload handler and CSRF helper.
+- **Laravel:** service provider, `Scanner` facade, config, events, upload route and `@scanbridge` Blade directive.
+- **Agent:**
+  - Loopback HTTP API, pairing with on-screen codes, origin-bound tokens, option policy.
+  - Job queue with SSE progress and editing sessions.
+  - CLI: `start`, `doctor`, `token`, `origins`.
+  - Service files for Windows, macOS and Linux, and single-file executables.
+- **Browser SDK** and the `<scanbridge-scanner>` web component, with pairing, settings, progress, thumbnails, preview, rotate, reorder, delete, append, import, download and upload.
+- **Spec:** `spec/naps2-options.json` covers every NAPS2.Console 8 option, and shared fixtures keep the PHP and Node implementations identical.
+- **Page editor** in the browser UI: crop, straighten (manual deskew), rotate, flip, brightness, contrast, gamma, grayscale, black & white, undo. Agent endpoints `PUT`/`DELETE /v1/sessions/:id/pages/:page/image` keep the original DPI so PDF page sizes stay correct.
+- **Upload-button integration:** `Widget::dialog()` and `@scanbridgeDialog` open the scanner in a dialog. The `target-input` attribute puts the finished multi-page PDF into your form's file input. New element methods `getFiles()`, `attach()`, `upload()` and `reset()`, and the `scanbridge:attached` event.
+- Documentation, examples, demo, tests, CI and release workflows, and Docker setup.

@@ -1,0 +1,15 @@
+services:
+  # Full test run on Linux: docker compose run --rm test
+  test:
+    build: .
+    environment:
+      SCANBRIDGE_TEST_NAPS2: "0"
+
+  # The demo served by PHP's built-in server on http://localhost:8080.
+  # Scanning happens through the agent on the host computer (http://127.0.0.1:17821);
+  # the browser talks to the agent directly, so the container needs no scanner access.
+  demo:
+    build: .
+    command: ["php", "-S", "0.0.0.0:8080", "-t", "demo"]
+    ports:
+      - "127.0.0.1:8080:8080"

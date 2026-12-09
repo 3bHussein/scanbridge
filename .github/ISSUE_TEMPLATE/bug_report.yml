@@ -1,0 +1,48 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security issue? Please report it privately instead (see SECURITY.md)."
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [PHP SDK, Laravel, Agent, Browser SDK / UI, Docs]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce (code, options)
+      render: php
+  - type: input
+    id: os
+    attributes:
+      label: OS and version
+      placeholder: Windows 11 23H2 / macOS 14.5 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: ScanBridge, NAPS2, PHP and Node versions
+    validations:
+      required: true
+  - type: input
+    id: scanner
+    attributes:
+      label: Scanner model and driver
+      placeholder: Canon LiDE 300, wia
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output of `scanbridge-agent doctor` and relevant logs (remove tokens)
+      render: text

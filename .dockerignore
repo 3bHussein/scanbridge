@@ -1,0 +1,7 @@
+vendor
+**/node_modules
+agent/dist
+demo/storage/*
+!demo/storage/.gitignore
+.phpunit.cache
+.git
