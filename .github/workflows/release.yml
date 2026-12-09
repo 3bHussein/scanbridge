@@ -44,7 +44,7 @@ jobs:
         run: |
           ext=""; [[ "${{ matrix.file }}" == *.exe ]] && ext=".exe"
           mv "agent/dist/${{ matrix.file }}" "scanbridge-agent-${{ matrix.name }}${ext}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: agent-${{ matrix.name }}
           path: scanbridge-agent-${{ matrix.name }}*
