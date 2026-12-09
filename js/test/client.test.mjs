@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { ScanBridgeClient, ScanBridgeError } from '../src/scanbridge.js';
+import { ScanBridgeClient, ScanBridgeError, trimTrailingSlashes } from '../src/scanbridge.js';
 
 const require = createRequire(import.meta.url);
 const { startAgent } = require('../../agent/test/helpers.js');
@@ -120,4 +120,17 @@ test('browser SDK', async (t) => {
     assert.equal(c.isPaired(), false);
     assert.equal(unpaired, true);
   });
+});
+
+test('agent URL loses trailing slashes in linear time', () => {
+  assert.equal(trimTrailingSlashes('http://127.0.0.1:17821///'), 'http://127.0.0.1:17821');
+  assert.equal(trimTrailingSlashes('http://127.0.0.1:17821'), 'http://127.0.0.1:17821');
+  assert.equal(trimTrailingSlashes('///'), '');
+  assert.equal(trimTrailingSlashes(''), '');
+  assert.equal(new ScanBridgeClient({ agentUrl: 'http://localhost:9//', storage: new Map() }).agentUrl, 'http://localhost:9');
+  // The input that made /\/+$/ slow: a long run of slashes followed by another character.
+  const evil = '/'.repeat(200000) + 'x';
+  const started = performance.now();
+  assert.equal(trimTrailingSlashes(evil), evil);
+  assert.ok(performance.now() - started < 100, 'should be linear');
 });

@@ -33,6 +33,16 @@ const memoryStorage = () => {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
 };
 
+/**
+ * Removes trailing "/" characters. A loop instead of /\/+$/, which backtracks
+ * quadratically on long runs of slashes (CodeQL js/polynomial-redos).
+ */
+export function trimTrailingSlashes(s) {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
+  return s.slice(0, end);
+}
+
 function defaultStorage() {
   try {
     const s = globalThis.localStorage;
@@ -100,7 +110,7 @@ export class ScanBridgeClient extends EventTarget {
    */
   constructor({ agentUrl = DEFAULT_AGENT_URL, storage = defaultStorage(), clientName, token } = {}) {
     super();
-    this.agentUrl = agentUrl.replace(/\/+$/, '');
+    this.agentUrl = trimTrailingSlashes(String(agentUrl));
     this.storage = storage;
     this.storageKey = `scanbridge.token:${this.agentUrl}`;
     this.clientName = clientName || (typeof document !== 'undefined' ? document.title : '') || 'Web app';
