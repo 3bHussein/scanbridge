@@ -5,13 +5,27 @@
  * <scanbridge-scanner upload-url="/upload.php" csrf-token="..."></scanbridge-scanner>
  *
  * Attributes: agent-url, upload-url, csrf-token, upload-field, target-input, attach-label,
- * format, dpi, source, bit-depth, driver, ocr, filename, theme (auto|light|dark), max-pages.
+ * format, dpi, source, bit-depth, driver, ocr, filename, theme (auto|light|dark), max-pages,
+ * simple, save-label, offline-help.
  *
  * target-input="#selector" puts the finished document into that <input type=file> of your
  * form (no separate upload); the form then submits it like a file the user picked.
+ *
+ * simple: a guided layout for non-technical users. Output options (format, OCR, PDF/A, title,
+ * file name) and Download are hidden; the document is always one PDF (OCR only when the ocr
+ * attribute is set); resolution, page size and deskew sit under "More settings".
+ *
+ * save-label + element.saveHandler = async (files, { signal, onProgress }) => any adds a main
+ * button that builds the document and hands the File objects to your code (to upload them
+ * your own way, for example). The button shows progress, shows a thrown error as a toast,
+ * and emits scanbridge:saved with { files, result }.
+ *
+ * offline-help: text shown under "Scanner agent not detected" (e.g. "Call IT on ext. 1234").
+ *
  * Events (bubbling, composed): scanbridge:ready, scanbridge:paired, scanbridge:scanned,
- * scanbridge:edited, scanbridge:exported, scanbridge:uploaded, scanbridge:attached, scanbridge:error.
- * Methods: getFiles() → File[], attach(), upload(), reset().
+ * scanbridge:edited, scanbridge:exported, scanbridge:uploaded, scanbridge:attached, scanbridge:saved,
+ * scanbridge:error.
+ * Methods: getFiles() → File[], attach(), upload(), save(), reset().
  */
 import { ScanBridgeClient, ScanBridgeError, uploadFiles, DEFAULT_AGENT_URL } from './scanbridge.js';
 
@@ -118,6 +132,11 @@ footer .note{margin-right:auto;font-size:12.5px;color:var(--sb-muted)}
 .modal .count{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#ddd;font-size:13px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .hint{font-size:12px;color:var(--sb-muted);margin:0}
+.steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;text-align:left}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--sb-text)}
+.steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--sb-accent);color:var(--sb-accent-text);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+:host([simple]) .big{padding:14px 12px;font-size:16px}
+:host([simple]) footer button.primary{padding:10px 20px;font-size:15px}
 `;
 
 const DPI = [75, 100, 150, 200, 300, 400, 600, 1200];
@@ -218,6 +237,9 @@ export class ScanBridgeScanner extends HTMLElement {
     const status = await this.client.status();
     this.status = status;
     if (!status.reachable) {
+      // Chrome/Edge "Local Network Access": a page on a LAN or public address needs the
+      // user's permission before it may call the agent on 127.0.0.1.
+      this.networkPermission = await this._networkPermission();
       this._setState('offline');
       this._retry = setTimeout(() => this.detect(), 4000);
       return;
@@ -236,6 +258,19 @@ export class ScanBridgeScanner extends HTMLElement {
     } catch (e) {
       this._error(e);
     }
+  }
+
+  /** 'granted' | 'prompt' | 'denied' | null (browser without the Local Network Access permission). */
+  async _networkPermission() {
+    if (!navigator.permissions?.query) return null;
+    for (const name of ['loopback-network', 'local-network-access', 'local-network']) {
+      try {
+        return (await navigator.permissions.query({ name })).state;
+      } catch {
+        /* this browser does not know the name */
+      }
+    }
+    return null;
   }
 
   async loadDevices() {
@@ -304,8 +339,38 @@ export class ScanBridgeScanner extends HTMLElement {
     return o;
   }
 
+  /** async (files, { signal, onProgress }) => any; set by the page to enable the save-label button. */
+  get saveHandler() {
+    return this._saveHandler;
+  }
+
+  set saveHandler(fn) {
+    this._saveHandler = typeof fn === 'function' ? fn : null;
+    if (this.shadowRoot && this.client) this.render();
+  }
+
+  /** The simple layout hides the output options, so it never uses remembered ones. */
+  get simple() {
+    return this.hasAttribute('simple');
+  }
+
+  _outputSettings() {
+    if (!this.simple) return this.settings;
+    const ocr = this.getAttribute('ocr');
+    return {
+      ...this.settings,
+      format: 'pdf',
+      ocr: Boolean(ocr),
+      ocrLang: ocr || 'eng',
+      pdfCompat: '',
+      title: '',
+      author: '',
+      filename: this.getAttribute('filename') || 'scan-$(YYYY)$(MM)$(DD)-$(hh)$(mm)$(ss)',
+    };
+  }
+
   _exportOptions() {
-    const s = this.settings;
+    const s = this._outputSettings();
     const o = { format: s.format, filename: s.filename || 'scan' };
     if (s.format === 'pdf') {
       o.ocr = s.ocr ? s.ocrLang || true : false;
@@ -455,6 +520,36 @@ export class ScanBridgeScanner extends HTMLElement {
   }
 
   /**
+   * Builds the document and passes it to element.saveHandler (set by the page), showing
+   * progress while it runs. Resolves with what the handler returned, or null.
+   */
+  save() {
+    return this._exclusive(() => this._save());
+  }
+
+  async _save() {
+    if (typeof this.saveHandler !== 'function' || !this.session?.pages.length) return null;
+    // Saving the very same document again is almost always an accidental extra click.
+    if (this._savedKey === this._exportKey() && !confirm('This document was already saved. Save another copy?')) return null;
+    const result = await this._export();
+    if (!result) return null;
+    const key = this.exportCache?.key;
+    let saved = false;
+    let files = [];
+    const value = await this._task('Saving…', async (signal, onProgress) => {
+      files = await Promise.all(result.files.map((f) => f.file()));
+      const r = await this.saveHandler(files, { signal, onProgress });
+      saved = true;
+      return r;
+    });
+    if (!saved) return null;
+    this._savedKey = key;
+    this._emit('saved', { files, result: value });
+    this._toast('Saved.');
+    return value ?? true;
+  }
+
+  /**
    * Builds the document from the current pages (one PDF with every page, unless the
    * format or split options produce several files) and returns it as File objects.
    */
@@ -521,8 +616,14 @@ export class ScanBridgeScanner extends HTMLElement {
     if (!this.session) return;
     await this.session.clear().catch((e) => this._error(e));
     this.exportCache = null;
+    this._savedKey = this._uploadedKey = null;
     this.preview = -1;
     this.render();
+  }
+
+  /** Number of pages currently in the session. */
+  get pageCount() {
+    return this.session?.pages.length || 0;
   }
 
   async pageAction(action, index) {
@@ -647,15 +748,39 @@ export class ScanBridgeScanner extends HTMLElement {
     const st = this.status;
     let cls = 'warn';
     let text = 'Looking for scanner agent…';
-    if (this.state === 'offline') [cls, text] = ['err', 'Agent not running'];
+    if (this.state === 'offline') [cls, text] = this.networkPermission === 'denied' ? ['err', 'Blocked by browser'] : ['err', 'Agent not running'];
     if (this.state === 'unpaired' || this.state === 'pairing') [cls, text] = ['warn', 'Not connected'];
-    if (this.state === 'ready') [cls, text] = st?.naps2?.found ? ['ok', `Connected · NAPS2 ${esc(st.naps2.version || '')}`] : ['warn', 'Connected · NAPS2 missing'];
+    if (this.state === 'ready') {
+      if (!st?.naps2?.found) [cls, text] = ['warn', this.simple ? 'Scanning software (NAPS2) missing' : 'Connected · NAPS2 missing'];
+      else [cls, text] = ['ok', this.simple ? 'Scanner ready' : `Connected · NAPS2 ${esc(st.naps2.version || '')}`];
+    }
     return `<header><span class="title">Scan documents</span><span class="pill ${cls}" role="status"><i></i>${text}</span><span class="spacer"></span>
       ${this.state === 'ready' ? `<button class="ghost" data-do="disconnect" title="Disconnect this website from the scanner agent">${icon('plug')}<span class="sr">Disconnect</span></button>` : ''}</header>`;
   }
 
   _content() {
     if (this.state === 'detecting') return `<div class="center"><p>Looking for the ScanBridge agent on this computer…</p></div>`;
+    if (this.state === 'offline' && this.networkPermission === 'denied') {
+      return `<div class="center"><h2>Your browser is blocking the scanner</h2>
+        <p>This page needs permission to reach the scanner agent on this computer.</p>
+        <ol><li>Click the icon at the left of the address bar (site information).</li>
+        <li>Set <b>Local network access</b> (or <b>Apps on device</b>) to <b>Allow</b>.</li>
+        <li>Reload this page.</li></ol>
+        <p class="hint">${location.protocol === 'http:' ? 'If the setting is missing, the site may need HTTPS, or IT can allow it with the LocalNetworkAccessAllowedForUrls browser policy.' : 'If the setting is missing, ask IT to allow it with the LocalNetworkAccessAllowedForUrls browser policy.'}</p>
+        <button data-do="retry">${icon('refresh')}Retry now</button></div>`;
+    }
+    if (this.state === 'offline' && this.networkPermission === 'prompt') {
+      return `<div class="center"><h2>Allow access to the scanner</h2>
+        <p>Your browser will ask whether this site may connect to devices on your network. Click <b>Allow</b>.</p>
+        <button data-do="retry">${icon('refresh')}Retry now</button></div>`;
+    }
+    if (this.state === 'offline' && this.getAttribute('offline-help')) {
+      return `<div class="center"><h2>Scanner agent not detected</h2>
+        <p>The ScanBridge agent must be running on this computer to scan from this page.</p>
+        <p><b>${esc(this.getAttribute('offline-help'))}</b></p>
+        <p class="hint">This page reconnects automatically once the agent is running.</p>
+        <button data-do="retry">${icon('refresh')}Retry now</button></div>`;
+    }
     if (this.state === 'offline') {
       return `<div class="center"><h2>Scanner agent not detected</h2>
         <p>To scan from this page, the free ScanBridge agent must be running on this computer.</p>
@@ -694,6 +819,23 @@ export class ScanBridgeScanner extends HTMLElement {
       : `<option value="">${this.devicesLoading ? 'Searching…' : 'No scanner found'}</option>`;
     const sel = (key, opts) => `<select data-set="${key}" ${disabled}>${opts.map(([v, l]) => `<option value="${v}" ${String(s[key]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     const hasPages = this.session?.pages.length > 0;
+    if (this.simple) {
+      return `<aside>
+      <label class="field">Scanner${this.devicesLoading && this.devices.length ? ' (searching for more…)' : ''}<span class="row"><select data-set="device" ${disabled}>${devOpts}</select>
+        <button class="ghost" data-do="devices" title="Search again" ${disabled}>${icon('refresh')}<span class="sr">Refresh scanners</span></button></span></label>
+      <label class="field">Where is the paper?${this._seg('source', [['glass', 'On the glass'], ['feeder', 'In the feeder'], ['duplex', 'Both sides']])}</label>
+      <label class="field">Color${this._seg('bitDepth', [['color', 'Color'], ['gray', 'Gray'], ['bw', 'B&amp;W']])}</label>
+      <button class="primary big" data-do="scan" ${disabled || (!this.devices.length ? 'disabled' : '')}>${icon('scan')}${hasPages ? 'Scan more pages' : 'Scan'}</button>
+      <button data-do="import" ${disabled}>${icon('import')}Add a file from this computer…</button>
+      <input type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.gif" data-input="files">
+      <details><summary>More settings</summary><div class="stack">
+        <div class="row"><label class="field" style="flex:1">Quality${sel('dpi', DPI.map((d) => [d, `${d} dpi`]))}</label>
+        <label class="field" style="flex:1">Page size${sel('pageSize', SIZES)}</label></div>
+        <label class="check"><input type="checkbox" data-set="deskew" ${s.deskew ? 'checked' : ''} ${disabled}> Straighten pages automatically</label>
+        <p class="hint">Higher quality makes bigger files. 200 dpi suits most documents.</p>
+      </div></details>
+    </aside>`;
+    }
     return `<aside>
       <label class="field">Scanner${this.devicesLoading && this.devices.length ? ' (searching for more…)' : ''}<span class="row"><select data-set="device" ${disabled}>${devOpts}</select>
         <button class="ghost" data-do="devices" title="Search again" ${disabled}>${icon('refresh')}<span class="sr">Refresh scanners</span></button></span></label>
@@ -727,6 +869,14 @@ export class ScanBridgeScanner extends HTMLElement {
 
   _pages() {
     const pages = this.session?.pages || [];
+    if (!pages.length && this.simple) {
+      const save = this.getAttribute('save-label') || (this.getAttribute('upload-url') ? 'Save to application' : this.getAttribute('attach-label') || 'Save');
+      return `<div class="pages" data-drop><div class="empty">${icon('scan')}<b>Scan your document in 3 steps</b>
+        <ol class="steps"><li><b>1</b><span>Put the paper on the scanner glass, or in the feeder.</span></li>
+        <li><b>2</b><span>Press <strong>Scan</strong>. Press it again to add more pages.</span></li>
+        <li><b>3</b><span>Check the pages, then press <strong>${esc(save)}</strong>.</span></li></ol>
+        <span class="hint">You can also drop a PDF or photo here.</span></div></div>`;
+    }
     if (!pages.length) {
       return `<div class="pages" data-drop><div class="empty">${icon('scan')}<b>Scan a page or drop files here</b><span>PDF, JPEG, PNG, TIFF, BMP and GIF are supported.</span></div></div>`;
     }
@@ -765,11 +915,19 @@ export class ScanBridgeScanner extends HTMLElement {
     const n = this.session?.pages.length || 0;
     const uploadUrl = this.getAttribute('upload-url');
     const target = this.getAttribute('target-input');
+    const saveLabel = this.getAttribute('save-label');
+    const hasSave = saveLabel && typeof this.saveHandler === 'function';
     const dis = !n || this.busy ? 'disabled' : '';
-    return `<footer><span class="note">${n ? `Output: ${esc(this.settings.format.toUpperCase())}${this.settings.format === 'pdf' && this.settings.ocr ? ' + OCR' : ''}` : ''}</span>
-      <button data-do="download" ${dis}>${icon('download')}Download</button>
-      ${target ? `<button class="${uploadUrl ? '' : 'primary'}" data-do="attach" ${dis}>${icon('upload')}${esc(this.getAttribute('attach-label') || 'Attach to form')}</button>` : ''}
-      ${uploadUrl ? `<button class="primary" data-do="upload" ${dis}>${icon('upload')}Save to application</button>` : ''}</footer>`;
+    const out = this._outputSettings();
+    const note = !n ? '' : this.simple
+      ? `${n} page${n === 1 ? '' : 's'} will be saved as one PDF`
+      : `Output: ${esc(out.format.toUpperCase())}${out.format === 'pdf' && out.ocr ? ' + OCR' : ''}`;
+    const primary = hasSave ? 'save' : uploadUrl ? 'upload' : 'attach';
+    return `<footer><span class="note">${note}</span>
+      ${this.simple ? '' : `<button data-do="download" ${dis}>${icon('download')}Download</button>`}
+      ${target ? `<button class="${primary === 'attach' ? 'primary' : ''}" data-do="attach" ${dis}>${icon('upload')}${esc(this.getAttribute('attach-label') || 'Attach to form')}</button>` : ''}
+      ${uploadUrl ? `<button class="${primary === 'upload' ? 'primary' : ''}" data-do="upload" ${dis}>${icon('upload')}Save to application</button>` : ''}
+      ${hasSave ? `<button class="primary" data-do="save" ${dis}>${icon('upload')}${esc(saveLabel)}</button>` : ''}</footer>`;
   }
 
   _toastHtml() {
@@ -826,6 +984,7 @@ export class ScanBridgeScanner extends HTMLElement {
       download: () => this.download(),
       upload: () => this.upload(),
       attach: () => this.attach(),
+      save: () => this.save(),
       clear: () => this.clearPages(),
       cancel: () => this.busy?.abort(),
       disconnect: () => this.disconnect(),

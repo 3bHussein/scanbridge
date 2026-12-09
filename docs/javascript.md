@@ -24,6 +24,29 @@ They work in current Chrome, Edge, Firefox and Safari.
 | `filename` | `scan-$(YYYY)$(MM)$(DD)-$(hh)$(mm)$(ss)` | Output name. |
 | `max-pages` | unlimited | Maximum pages in the session. |
 | `theme` | `auto` | `light`, `dark`, `auto`. |
+| `simple` | off | Guided layout for non-technical users: numbered steps, plain labels ("On the glass", "In the feeder"), resolution/page size/deskew under *More settings*, no output options and no *Download*. Always one PDF (OCR only if `ocr` is set). |
+| `save-label` | none | Text of a main button that passes the document to `element.saveHandler` (see below). |
+| `offline-help` | none | Your own instructions when the agent is not running (e.g. "Call IT on ext. 1234"), instead of the install steps. |
+
+### Saving with your own code
+
+Set `save-label` and assign `saveHandler` to upload the document your own way (your existing
+endpoint, extra form fields, thumbnails…). The component builds the PDF, shows progress while your
+function runs, shows a thrown error as a toast, and emits `scanbridge:saved` (`detail.files`, `detail.result`).
+
+```js
+scanner.setAttribute('save-label', 'Save to patient file');
+scanner.saveHandler = async (files, { signal, onProgress }) => {
+  const form = new FormData();
+  form.append('file', files[0]);
+  const res = await fetch('/documents', { method: 'POST', body: form, signal });
+  if (!res.ok) throw new Error('The server refused the document.');
+  return res.json();
+};
+scanner.addEventListener('scanbridge:saved', () => scanner.reset());
+```
+
+`scanner.pageCount` tells you whether there are unsaved pages (for example before closing a dialog).
 
 The UI covers:
 - **Connection:** agent detection, pairing and disconnect.

@@ -6,6 +6,13 @@ The PHP package, the agent (`@scanbridge/agent`) and the browser SDK (`@scanbrid
 
 ## [Unreleased]
 
+### Added
+- UI `simple` attribute: a guided layout for non-technical users (numbered steps, plain labels, advanced settings collapsed, output fixed to one PDF, no Download).
+- UI `save-label` attribute and `saveHandler` property: a main button that hands the finished document to the page's own code, with progress and error toasts, and a `scanbridge:saved` event.
+- UI `offline-help` attribute: the page's own instructions when the agent is not running.
+- UI `pageCount` property and `save()` method.
+- The UI recognises when Chrome/Edge "Local Network Access" blocks the page from reaching the agent, and tells the user how to allow it instead of saying the agent is not running.
+
 ## [1.0.0] - 2026-12-09
 
 ### Security
