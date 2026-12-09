@@ -6,7 +6,7 @@ The PHP package, the agent (`@scanbridge/agent`) and the browser SDK (`@scanbrid
 
 ## [Unreleased]
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-09
 
 ### Security
 - `UploadHandler` writes a deny-all `.htaccess` into a storage directory it creates, and the demo and example storage folders ship one, so Apache cannot list or serve saved scans. Docs explain keeping storage outside the web root.
