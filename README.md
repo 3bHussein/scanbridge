@@ -326,6 +326,7 @@ Details: [docs/security.md](docs/security.md). Report vulnerabilities privately 
 | Laravel | [docs/laravel.md](docs/laravel.md) |
 | JavaScript SDK and web component | [docs/javascript.md](docs/javascript.md) |
 | Agent: CLI, configuration, REST API | [docs/agent.md](docs/agent.md) |
+| Troubleshooting common agent errors | [docs/troubleshooting.md](docs/troubleshooting.md) |
 | Architecture and design decisions | [docs/architecture.md](docs/architecture.md) |
 | Security model | [docs/security.md](docs/security.md) |
 | OS-specific notes and limitations | [docs/platform-notes.md](docs/platform-notes.md) |
