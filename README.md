@@ -28,6 +28,7 @@ The scanner posts the document to `upload-url` as `multipart/form-data` (field `
 | **Next.js** (App Router) | [examples/nextjs](examples/nextjs) | client component + `app/api/upload/route.ts` |
 | **Vue 3** (Vite) | [examples/vue](examples/vue) | `isCustomElement`, `@scanbridge:saved` |
 | **Node.js / Express** | [examples/express](examples/express) | upload route with content checks |
+| **Python / Flask** | [examples/python](examples/python) | multipart uploads with file signatures and size limits |
 | **Vanilla JavaScript** (ES modules, no build) | [examples/vanilla](examples/vanilla) | a normal form with a "Scan it instead…" button and a native `<dialog>` |
 | **Your own UI** | [examples/javascript](examples/javascript) | the low-level `ScanBridgeClient` API |
 | **PHP** | [examples/core-php](examples/core-php) | `Widget::dialog()`, `UploadHandler`, server-side scanning |
