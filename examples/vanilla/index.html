@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScanBridge + vanilla JavaScript</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Submit an expense claim</h1>
+
+    <!-- A normal form. Without JavaScript it still posts like any file upload. -->
+    <form id="claim" action="/api/upload" method="post" enctype="multipart/form-data">
+      <label>Description
+        <input name="description" required placeholder="Taxi to the airport">
+      </label>
+
+      <fieldset>
+        <legend>Receipt</legend>
+        <input id="receipt" type="file" name="document" accept="application/pdf,image/*" required>
+        <button type="button" id="open-scanner">Scan it instead…</button>
+        <p id="receipt-name" class="hint"></p>
+      </fieldset>
+
+      <button type="submit">Submit claim</button>
+      <p id="result" role="status"></p>
+    </form>
+  </main>
+
+  <!-- The scanner, in a native dialog. target-input puts the finished PDF into #receipt. -->
+  <dialog id="scan-dialog" aria-label="Scan a document">
+    <button type="button" class="close" aria-label="Close">×</button>
+    <scanbridge-scanner target-input="#receipt" attach-label="Use this scan" simple></scanbridge-scanner>
+  </dialog>
+</body>
+</html>

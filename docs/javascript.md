@@ -76,7 +76,8 @@ Working, tested examples:
 | React | [examples/react](../examples/react) | [`ScanBridgeScanner.tsx`](../examples/react/src/ScanBridgeScanner.tsx) is a typed wrapper: attributes become props, events become `onUploaded`, `onSaved`, `onError`, and `onSave` sets `saveHandler`. |
 | Next.js | [examples/nextjs](../examples/nextjs) | The same wrapper as a client component. It imports the element inside `useEffect` because custom elements cannot render on the server. Upload route: `app/api/upload/route.ts`. |
 | Vue 3 | [examples/vue](../examples/vue) | Set `compilerOptions.isCustomElement` for the tag; listen with `@scanbridge:saved`; set `saveHandler` on the template ref. |
-| Express | [examples/express](../examples/express) | Upload route with multer. Also the API for the React and Vue examples. |
+| Vanilla JS | [examples/vanilla](../examples/vanilla) | No npm or build: imports the element from the CDN. A normal form, the scanner in a `<dialog>`, `target-input` fills the form's file input. |
+| Express | [examples/express](../examples/express) | Upload route with multer. Also the API for the React, Vue and vanilla examples. |
 
 Upload contract for any backend: `POST` to `upload-url` as `multipart/form-data`, the file in the field `document`
 (`document[0]`, `document[1]`, … for several files; rename it with `upload-field`), with `Accept: application/json`. With `csrf-token`, the token is

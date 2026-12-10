@@ -23,6 +23,8 @@ const app = express();
 // The <scanbridge-scanner> component, served from the installed npm package.
 app.use('/scanbridge', express.static(join(here, 'node_modules/@scanbridge/client/src')));
 app.use(express.static(join(here, 'public')));
+// The vanilla JavaScript example (../vanilla), at http://localhost:3000/vanilla/
+app.use('/vanilla', express.static(join(here, '../vanilla')));
 
 // Files arrive as multipart/form-data in the field "document" ("document[0]", "document[1]", …
 // when the user exports several files). Keep them in memory, check them, then store them.

@@ -7,7 +7,7 @@ The PHP package, the agent (`@scanbridge/agent`) and the browser SDK (`@scanbrid
 ## [Unreleased]
 
 ### Added
-- Examples for **React** (Vite), **Next.js** (App Router), **Vue 3** and **Express**, each tested with a real scanner, including a typed React wrapper (`ScanBridgeScanner.tsx`).
+- Examples for **React** (Vite), **Next.js** (App Router), **Vue 3**, **vanilla JavaScript** (ES modules, no build) and **Express**, each tested with a real scanner, including a typed React wrapper (`ScanBridgeScanner.tsx`).
 - Docs: using the scanner from any framework, and the upload contract for any backend.
 
 ### Changed
