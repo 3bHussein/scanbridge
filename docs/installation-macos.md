@@ -25,21 +25,26 @@ Download `scanbridge-agent-macos-arm64` (Apple Silicon) or `scanbridge-agent-mac
 
 ```bash
 chmod +x scanbridge-agent-macos-arm64
-sudo mv scanbridge-agent-macos-arm64 /usr/local/bin/scanbridge-agent
-xattr -d com.apple.quarantine /usr/local/bin/scanbridge-agent   # binaries are ad-hoc signed, not notarized
-scanbridge-agent doctor
-scanbridge-agent start
+xattr -d com.apple.quarantine scanbridge-agent-macos-arm64   # binaries are ad-hoc signed, not notarized
+./scanbridge-agent-macos-arm64 install
 ```
 
-**Start at login** with the provided LaunchAgent:
+`install` (also what happens when the file is opened without arguments) needs no `sudo`. It copies the
+agent to `~/Library/Application Support/ScanBridge/scanbridge-agent`, registers a LaunchAgent
+(`~/Library/LaunchAgents/com.scanbridge.agent.plist`) so it runs in your session at every login,
+and starts it. Running a newer file the same way upgrades it.
+`./scanbridge-agent-macos-arm64 install --quiet --origins https://app.example.com` is the silent IT
+variant; a `scanbridge-agent.json` next to the file is merged into the settings (see the
+[Windows guide](installation-windows.md#deploying-to-many-computers-it)).
 
-```bash
-cp agent/service/com.scanbridge.agent.plist ~/Library/LaunchAgents/
-launchctl load -w ~/Library/LaunchAgents/com.scanbridge.agent.plist
-```
+> The macOS installer is implemented and covered by automated tests, but has **not yet been verified on
+> a real Mac**. Reports are welcome.
 
-Pairing codes appear as notifications and in `/tmp/scanbridge-agent.log`.
+Pairing codes appear as notifications and in `~/Library/Logs/ScanBridge/agent.log`.
 Configuration: `~/Library/Application Support/ScanBridge/agent.json`.
+
+`./scanbridge-agent-macos-arm64 status` shows whether it is running; `uninstall` removes it
+(`--purge` also deletes the settings).
 
 With Node.js: `npm install -g @scanbridge/agent`.
 

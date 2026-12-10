@@ -27,6 +27,7 @@ They work in current Chrome, Edge, Firefox and Safari.
 | `simple` | off | Guided layout for non-technical users: numbered steps, plain labels ("On the glass", "In the feeder"), resolution/page size/deskew under *More settings*, no output options and no *Download*. Always one PDF (OCR only if `ocr` is set). |
 | `save-label` | none | Text of a main button that passes the document to `element.saveHandler` (see below). |
 | `offline-help` | none | Your own instructions when the agent is not running (e.g. "Call IT on ext. 1234"), instead of the install steps. |
+| `download-url` | latest release | Where the install steps link for the agent, for example your own intranet copy. Without it, Windows users get the latest installer directly and others the releases page. Opening the downloaded file installs the agent ([details](installation-windows.md#2-scanbridge-agent-each-users-computer)). |
 
 ### Saving with your own code
 

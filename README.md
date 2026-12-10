@@ -90,15 +90,16 @@ A web server cannot reach the scanner on a visitor's desk. ScanBridge puts a sma
 Detailed guides: [Windows](docs/installation-windows.md) · [macOS](docs/installation-macos.md) · [Linux](docs/installation-linux.md).
 
 1. Install NAPS2 from <https://www.naps2.com/download>.
-2. Download `scanbridge-agent` for your OS from the [releases page](https://github.com/tahir242/scanbridge/releases) (or `npm install -g @scanbridge/agent`).
-3. Run it:
+2. Download the agent for your OS from the [releases page](https://github.com/tahir242/scanbridge/releases) and **open it** (double-click on Windows).
+
+That's it. The agent installs itself for the current user without administrator rights, runs in the background, starts at every login and shows up in *Settings → Apps* on Windows for uninstalling. Opening a newer version upgrades it. For IT: `scanbridge-agent install --quiet --origins https://app.example.com`. Details: [Windows](docs/installation-windows.md#2-scanbridge-agent-each-users-computer).
 
 ```bash
-scanbridge-agent doctor   # finds NAPS2 and lists scanners for every driver
-scanbridge-agent start    # listens on http://127.0.0.1:17821
+scanbridge-agent status   # installed? running? NAPS2 found?
+scanbridge-agent doctor   # lists scanners for every driver
 ```
 
-To start it at login, use the scripts in [agent/service](agent/service): a per-user scheduled task on Windows, a LaunchAgent on macOS, a systemd user unit on Linux.
+With Node.js instead: `npm install -g @scanbridge/agent`, then `scanbridge-agent start`.
 
 The first time a website asks to scan, the agent shows a 6-digit **pairing code** in its console and as a desktop notification. The user types it into the page once. Optionally restrict which sites may ask:
 

@@ -6,7 +6,7 @@
  *
  * Attributes: agent-url, upload-url, csrf-token, upload-field, target-input, attach-label,
  * format, dpi, source, bit-depth, driver, ocr, filename, theme (auto|light|dark), max-pages,
- * simple, save-label, offline-help.
+ * simple, save-label, offline-help, download-url.
  *
  * target-input="#selector" puts the finished document into that <input type=file> of your
  * form (no separate upload); the form then submits it like a file the user picked.
@@ -21,6 +21,9 @@
  * and emits scanbridge:saved with { files, result }.
  *
  * offline-help: text shown under "Scanner agent not detected" (e.g. "Call IT on ext. 1234").
+ *
+ * download-url: where the "agent not detected" screen links for the agent installer (default: the
+ * latest GitHub release; the Windows installer is linked directly).
  *
  * Events (bubbling, composed): scanbridge:ready, scanbridge:paired, scanbridge:scanned,
  * scanbridge:edited, scanbridge:exported, scanbridge:uploaded, scanbridge:attached, scanbridge:saved,
@@ -139,6 +142,7 @@ footer .note{margin-right:auto;font-size:12.5px;color:var(--sb-muted)}
 :host([simple]) footer button.primary{padding:10px 20px;font-size:15px}
 `;
 
+const RELEASES = 'https://github.com/tahir242/scanbridge/releases';
 const DPI = [75, 100, 150, 200, 300, 400, 600, 1200];
 const SIZES = [['', 'Scanner default'], ['a4', 'A4'], ['letter', 'Letter'], ['legal', 'Legal'], ['a5', 'A5'], ['a3', 'A3'], ['b5', 'B5'], ['b4', 'B4']];
 const FORMATS = [['pdf', 'PDF'], ['jpg', 'JPEG'], ['png', 'PNG'], ['tiff', 'TIFF']];
@@ -622,6 +626,28 @@ export class ScanBridgeScanner extends HTMLElement {
   }
 
   /** Number of pages currently in the session. */
+  /**
+   * Where the offline screen sends people for the agent: the page's download-url (an http(s)
+   * or same-site address, e.g. your own intranet copy), else the latest release, linking the
+   * Windows installer directly. Mac and Linux builds differ by CPU, so they get the release page.
+   */
+  _agentDownload() {
+    const custom = this.getAttribute('download-url');
+    if (custom) {
+      try {
+        const url = new URL(custom, location.href);
+        if (url.protocol === 'https:' || url.protocol === 'http:') return { href: url.href, label: 'Download the ScanBridge agent', direct: false };
+      } catch {
+        /* invalid: fall back to the release page */
+      }
+    }
+    const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
+    if (/win/i.test(platform)) {
+      return { href: `${RELEASES}/latest/download/scanbridge-agent-windows-x64.exe`, label: 'Download the ScanBridge agent for Windows', direct: true, windows: true };
+    }
+    return { href: `${RELEASES}/latest`, label: 'Download the ScanBridge agent for your computer', direct: false };
+  }
+
   get pageCount() {
     return this.session?.pages.length || 0;
   }
@@ -782,10 +808,11 @@ export class ScanBridgeScanner extends HTMLElement {
         <button data-do="retry">${icon('refresh')}Retry now</button></div>`;
     }
     if (this.state === 'offline') {
+      const dl = this._agentDownload();
       return `<div class="center"><h2>Scanner agent not detected</h2>
         <p>To scan from this page, the free ScanBridge agent must be running on this computer.</p>
         <ol><li>Install <a href="https://www.naps2.com/download" target="_blank" rel="noopener">NAPS2</a>.</li>
-        <li>Install and start the <a href="https://github.com/tahir242/scanbridge#install-the-agent" target="_blank" rel="noopener">ScanBridge agent</a>.</li>
+        <li><a href="${esc(dl.href)}" ${dl.direct ? 'download' : 'target="_blank" rel="noopener"'}>${esc(dl.label)}</a> and open the downloaded file. It sets itself up in a few seconds and starts with your computer from then on.${dl.windows ? ' If Windows SmartScreen warns, choose <i>More info → Run anyway</i>.' : ''}</li>
         <li>This page reconnects automatically.</li></ol>
         <button data-do="retry">${icon('refresh')}Retry now</button></div>`;
     }

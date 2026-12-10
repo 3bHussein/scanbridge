@@ -22,6 +22,7 @@ final class Widget
     private const ATTRIBUTES = [
         'agent-url', 'upload-url', 'csrf-token', 'upload-field', 'target-input', 'attach-label', 'format', 'dpi',
         'source', 'bit-depth', 'driver', 'ocr', 'filename', 'theme', 'lang', 'max-pages',
+        'simple', 'save-label', 'offline-help', 'download-url',
     ];
 
     /** @param array<string, string|int|bool|null> $attributes */

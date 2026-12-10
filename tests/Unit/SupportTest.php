@@ -168,6 +168,16 @@ final class SupportTest extends TestCase
         self::assertStringContainsString(' ocr>', $html);
     }
 
+    public function testWidgetPassesUiOptionAttributes(): void
+    {
+        $html = Widget::render(['simple' => true, 'save-label' => 'Attach', 'offline-help' => 'Call IT', 'download-url' => 'https://intranet/agent.exe']);
+
+        self::assertStringContainsString(' simple ', $html);
+        self::assertStringContainsString('save-label="Attach"', $html);
+        self::assertStringContainsString('offline-help="Call IT"', $html);
+        self::assertStringContainsString('download-url="https://intranet/agent.exe"', $html);
+    }
+
     public function testWidgetDialogRendersButtonDialogAndLazyLoader(): void
     {
         $html = Widget::dialog(

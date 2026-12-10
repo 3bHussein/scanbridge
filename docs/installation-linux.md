@@ -31,19 +31,25 @@ naps2 console --listdevices --driver sane
 ## 2. ScanBridge agent
 
 ```bash
-install -m 755 scanbridge-agent-linux-x64 ~/.local/bin/scanbridge-agent
-scanbridge-agent doctor
-scanbridge-agent start
+chmod +x scanbridge-agent-linux-x64
+./scanbridge-agent-linux-x64 install
 ```
 
-**Start at login** (systemd user unit):
+`install` (also what happens when the file is run without arguments) needs no `sudo`. It copies the
+agent to `~/.local/bin/scanbridge-agent`, writes a systemd **user** unit
+(`~/.config/systemd/user/scanbridge-agent.service`), enables it so it starts at login in your session,
+and starts it now. Without a systemd user instance it falls back to an XDG autostart entry
+(`~/.config/autostart/scanbridge-agent.desktop`) and starts the agent directly. Running a newer file the
+same way upgrades it. The silent IT variant is `install --quiet --origins https://app.example.com`; a
+`scanbridge-agent.json` next to the file is merged into the settings.
+
+> The Linux installer is implemented and covered by automated tests, but has **not yet been verified on
+> a real Linux desktop**. Reports are welcome.
 
 ```bash
-mkdir -p ~/.config/systemd/user
-cp agent/service/scanbridge-agent.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now scanbridge-agent
+scanbridge-agent status                       # installed? running? NAPS2 found?
 journalctl --user -u scanbridge-agent -f     # pairing codes are shown here and via notify-send
+scanbridge-agent uninstall                    # --purge also deletes the settings
 ```
 
 Configuration: `$XDG_CONFIG_HOME/scanbridge/agent.json` (default `~/.config/scanbridge/agent.json`).

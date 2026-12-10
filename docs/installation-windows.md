@@ -22,25 +22,60 @@ For OCR, install the languages you need once:
 
 ## 2. ScanBridge agent (each user's computer)
 
-**Single executable (no Node.js needed).** Download `scanbridge-agent-windows-x64.exe` from the releases page, rename it to `scanbridge-agent.exe`, then:
+Download `scanbridge-agent-windows-x64.exe` from the [releases page](https://github.com/tahir242/scanbridge/releases)
+and **double-click it**. That is the whole installation. It takes a few seconds and needs no
+administrator rights, no Node.js and no scripts. It:
+
+1. copies itself to `%LOCALAPPDATA%\Programs\ScanBridge\scanbridge-agent.exe`, as a copy that runs
+   in the background without a console window;
+2. starts automatically when the user signs in (an entry under `HKCU\…\CurrentVersion\Run`), in the
+   user's own session, which WIA and TWAIN drivers need;
+3. adds **ScanBridge Agent** to *Settings → Apps*, where it can be uninstalled;
+4. starts the agent and checks that it answers. If NAPS2 is missing, it says so and opens the
+   NAPS2 download page.
+
+Double-clicking a newer version later upgrades it in place. An older installation made with the
+previous `install-windows.ps1` script is replaced, and its scheduled task removed.
+
+Windows SmartScreen may warn that the file is from an unknown publisher, because the executable is
+not code-signed yet. Choose *More info → Run anyway*.
+
+**Uninstall:** *Settings → Apps → ScanBridge Agent → Uninstall*, or `scanbridge-agent-windows-x64.exe uninstall`.
+Paired sites and settings are kept in `%APPDATA%\ScanBridge` unless you add `--purge`.
+
+**Commands** still work from a terminal with the downloaded file (the installed copy runs without a
+console, so it prints nothing):
 
 ```powershell
-.\scanbridge-agent.exe doctor
-.\scanbridge-agent.exe start
+.\scanbridge-agent-windows-x64.exe status    # installed? running? NAPS2 found?
+.\scanbridge-agent-windows-x64.exe doctor    # lists scanners for every driver
 ```
 
-**Start at logon** (per user, no administrator rights):
+### Deploying to many computers (IT)
+
+Install silently, and optionally allow only your own sites to ask for pairing:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File agent\service\install-windows.ps1 -Exe .\scanbridge-agent.exe
+scanbridge-agent-windows-x64.exe install --quiet --origins https://app.example.com
 ```
 
-This registers a scheduled task named "ScanBridge Agent" that runs in the user's session. WIA and TWAIN drivers generally need the interactive session, so do not run the agent as a Windows service under `LocalSystem`.
-Remove it with `install-windows.ps1 -Uninstall`.
+Alternatively, put a `scanbridge-agent.json` next to the executable on the share you install from.
+The installer merges it into each user's `%APPDATA%\ScanBridge\agent.json`. It accepts any
+[configuration](agent.md#configuration) key, for example:
+
+```json
+{ "allowedOrigins": ["https://app.example.com"], "port": 17821 }
+```
+
+`tokens` in that file are ignored: tokens are created on each computer. Invalid settings abort the
+installation before anything changes. The uninstall entry also has a `QuietUninstallString`
+(`… uninstall --quiet`) for software-management tools.
 
 **With Node.js** (18.17 or newer): `npm install -g @scanbridge/agent`, then `scanbridge-agent start`.
+`install` is only for the standalone executable.
 
-Configuration lives in `%APPDATA%\ScanBridge\agent.json` (see [agent.md](agent.md)).
+Configuration lives in `%APPDATA%\ScanBridge\agent.json`. In the background, the log is
+`%APPDATA%\ScanBridge\agent.log` (see [agent.md](agent.md)).
 
 ## 3. PHP
 

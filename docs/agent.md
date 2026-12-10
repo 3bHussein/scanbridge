@@ -9,7 +9,15 @@ only and runs NAPS2.Console on behalf of paired websites and token-holding serve
 ```text
 scanbridge-agent [command] [--config <file>] [--port <port>] [--naps2 <path>] [--log-level debug|info|warn|error]
 
-  start                         Start the agent (default)
+  install [--origins <a,b>] [--quiet] [--no-start]
+                                Install for this user (standalone executable only): start at
+                                login, run in the background, uninstall entry, start now.
+                                Default when the downloaded executable is opened without arguments.
+  uninstall [--quiet] [--purge] Remove it (--purge also deletes settings and paired sites)
+  status                        Installed? Running? NAPS2 found?
+  start [--background]          Start the agent (default once installed, or under npm).
+                                --background: log to agent.log next to the config file and exit
+                                quietly if another copy already runs (used by the login entry)
   doctor                        Check NAPS2 and list scanners for every driver
   token create --name <n>       Create a token for a server/CLI client (printed once)
   token list | token revoke <id>
@@ -23,6 +31,18 @@ scanbridge-agent [command] [--config <file>] [--port <port>] [--naps2 <path>] [-
 The file location depends on the OS: `%APPDATA%\ScanBridge\agent.json`, `~/Library/Application Support/ScanBridge/agent.json`,
 or `$XDG_CONFIG_HOME/scanbridge/agent.json`. Override it with `--config` or `SCANBRIDGE_AGENT_CONFIG`. The environment variables `SCANBRIDGE_AGENT_PORT`,
 `SCANBRIDGE_AGENT_ORIGINS` (comma-separated) and `SCANBRIDGE_LOG_LEVEL` override the file.
+
+`install` can set the configuration without editing it: `--origins` and `--port` are saved to it, and a
+`scanbridge-agent.json` placed next to the downloaded executable is merged into it (except `tokens`).
+Invalid values abort the installation before anything changes. Installed locations:
+
+| OS | Program | Starts at login via | Uninstall |
+|---|---|---|---|
+| Windows | `%LOCALAPPDATA%\Programs\ScanBridge\scanbridge-agent.exe` (marked as a GUI program, so no console window) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | *Settings → Apps*, or `uninstall` |
+| macOS | `~/Library/Application Support/ScanBridge/scanbridge-agent` | LaunchAgent `com.scanbridge.agent` | `uninstall` |
+| Linux | `~/.local/bin/scanbridge-agent` | systemd user unit, else XDG autostart | `uninstall` |
+
+macOS and Linux installation is implemented and tested automatically but not yet verified on real machines.
 
 ```json
 {
@@ -97,7 +117,8 @@ Finished jobs, uploads and sessions are deleted after their TTL.
 
 ## Logs
 
-The agent writes JSON lines to stdout (or `logFile`). Tokens, passwords, pairing codes and authorization headers are redacted.
+The agent writes JSON lines to stdout (or `logFile`). Started with `--background` (as the login entry does), it
+writes to `agent.log` next to the configuration file, rotated at 5 MB (macOS: `~/Library/Logs/ScanBridge/agent.log`). Tokens, passwords, pairing codes and authorization headers are redacted.
 Temp paths are never returned to clients.
 
 ## Building the single executable

@@ -6,12 +6,23 @@ The PHP package, the agent (`@scanbridge/agent`) and the browser SDK (`@scanbrid
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
 ### Added
+- **One-step agent installation.** Opening the downloaded agent (double-click on Windows) installs it for the current user without administrator rights. It runs in the background with no console window, starts at every login, appears in *Settings → Apps* on Windows for uninstalling, and starts right away. If NAPS2 is missing it says so and opens the NAPS2 download page. Opening a newer version upgrades it in place.
+- Agent commands `install` (`--origins`, `--quiet`, `--no-start`), `uninstall` (`--quiet`, `--purge`), `status` and `start --background`. A `scanbridge-agent.json` next to the downloaded executable is merged into the settings, for IT deployment. Verified on Windows 10 with a real scanner. The macOS LaunchAgent and Linux systemd user unit setup is implemented and tested automatically, but not yet verified on real machines.
+- UI `download-url` attribute. The "agent not detected" screen now links the Windows installer directly instead of the README.
 - UI `simple` attribute: a guided layout for non-technical users (numbered steps, plain labels, advanced settings collapsed, output fixed to one PDF, no Download).
 - UI `save-label` attribute and `saveHandler` property: a main button that hands the finished document to the page's own code, with progress and error toasts, and a `scanbridge:saved` event.
 - UI `offline-help` attribute: the page's own instructions when the agent is not running.
 - UI `pageCount` property and `save()` method.
 - The UI recognises when Chrome/Edge "Local Network Access" blocks the page from reaching the agent, and tells the user how to allow it instead of saying the agent is not running.
+
+### Fixed
+- `Widget::render()`/`dialog()` passed on only the original attributes, so `simple`, `save-label`, `offline-help` (and the new `download-url`) set from PHP were dropped.
+
+### Removed
+- `agent/service/` (PowerShell install script, LaunchAgent and systemd templates): `scanbridge-agent install` does this now. Installing over an old scripted setup removes its scheduled task.
 
 ## [1.0.0] - 2026-12-09
 
