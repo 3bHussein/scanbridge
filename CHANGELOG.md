@@ -6,6 +6,9 @@ The PHP package, the agent (`@scanbridge/agent`) and the browser SDK (`@scanbrid
 
 ## [Unreleased]
 
+### Added
+- Local Python/Flask example for receiving and storing ScanBridge uploads.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added
