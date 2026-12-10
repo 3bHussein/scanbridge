@@ -15,7 +15,7 @@ Add a scanner to your Upload button in React, Next.js, Vue, Express, Laravel, pl
 **One tag, in any HTML page:**
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/tahir242/scanbridge@v1.1.0/js/src/scanbridge-ui.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/tahir242/scanbridge@v1.2.0/js/src/scanbridge-ui.js"></script>
 
 <scanbridge-scanner upload-url="/api/upload"></scanbridge-scanner>
 ```

@@ -1,6 +1,6 @@
 // ScanBridge with plain ES modules: no framework, no npm, no build step.
 // Registers <scanbridge-scanner>. Pin the version you tested with (or self-host the js/src folder).
-import 'https://cdn.jsdelivr.net/gh/tahir242/scanbridge@v1.1.0/js/src/scanbridge-ui.js';
+import 'https://cdn.jsdelivr.net/gh/tahir242/scanbridge@v1.2.0/js/src/scanbridge-ui.js';
 
 const form = document.querySelector('#claim');
 const fileInput = document.querySelector('#receipt');
