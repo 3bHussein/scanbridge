@@ -62,7 +62,7 @@ const STYLE = `
 @media (prefers-color-scheme:dark){:host([theme=auto]){--sb-bg:#16191e;--sb-panel:#1e2228;--sb-border:#2e343c;--sb-text:#e8ebef;--sb-muted:#9aa3ae;--sb-accent:#5b8cff;--sb-accent-text:#0b1020}}
 *{box-sizing:border-box}
 svg{width:18px;height:18px;flex:none}
-.app{background:var(--sb-bg);border:1px solid var(--sb-border);border-radius:var(--sb-radius);overflow:hidden;display:flex;flex-direction:column;min-height:520px}
+.app{background:var(--sb-bg);border:1px solid var(--sb-border);border-radius:var(--sb-radius);overflow:hidden;display:flex;flex-direction:column;min-height:520px;height:100%}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--sb-border)}
 header .title{font-weight:600}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;background:var(--sb-panel);color:var(--sb-muted)}

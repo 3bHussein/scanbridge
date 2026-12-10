@@ -1,29 +1,46 @@
 # ScanBridge
 
-**Document scanning for every PHP application, powered by [NAPS2](https://www.naps2.com).**
-Scan from the browser on Windows, macOS and Linux, edit pages, and save the result to Core PHP, Laravel, Symfony or any other PHP app. Or call NAPS2 directly from PHP for server-side scanning and document processing.
+**Scan paper documents from the browser into any web app. Free and open source, powered by [NAPS2](https://www.naps2.com).**
+
+Add a scanner to your Upload button in React, Next.js, Vue, Express, Laravel, plain PHP or any other stack. Users scan with their own scanner on Windows, macOS or Linux, fix the pages (crop, straighten, rotate, reorder), and the finished PDF lands in your app like any uploaded file. No browser plugin, no per-seat licence, no cloud service: the documents go straight from the user's computer to your server.
 
 [![CI](https://github.com/tahir242/scanbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/tahir242/scanbridge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/tahir242/scanbridge)](https://github.com/tahir242/scanbridge/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-```php
-$scanner = Scanner::connect();
+![Scanning a page, editing it and saving it to an Express app](docs/images/demo.gif)
 
-$devices = $scanner->devices();
+<sub>A real scan with a CanoScan LiDE 300 into the [Express example](examples/express). The page content is blurred.</sub>
 
-$document = $scanner->scan([
-    'driver' => 'twain',
-    'source' => 'duplex',
-    'dpi' => 300,
-    'format' => 'pdf',
-    'ocr' => true,
-]);
-
-$document->save('/storage/documents/scan.pdf');
-```
+**One tag, in any HTML page:**
 
 ```html
-<scanbridge-scanner upload-url="/upload.php" csrf-token="…"></scanbridge-scanner>
+<script type="module" src="https://cdn.jsdelivr.net/gh/tahir242/scanbridge@v1.1.0/js/src/scanbridge-ui.js"></script>
+
+<scanbridge-scanner upload-url="/api/upload"></scanbridge-scanner>
+```
+
+The scanner posts the document to `upload-url` as `multipart/form-data` (field `document`), so any backend that accepts a file upload works. Or take the files in your own code with `saveHandler` and send them however you like.
+
+| Stack | Example | |
+|---|---|---|
+| **React** (Vite) | [examples/react](examples/react) | typed `<ScanBridgeScanner>` wrapper, files handed to your `fetch` |
+| **Next.js** (App Router) | [examples/nextjs](examples/nextjs) | client component + `app/api/upload/route.ts` |
+| **Vue 3** (Vite) | [examples/vue](examples/vue) | `isCustomElement`, `@scanbridge:saved` |
+| **Node.js / Express** | [examples/express](examples/express) | upload route with content checks |
+| **Plain HTML / any backend** | [examples/javascript](examples/javascript) | the CDN tag above, or the `ScanBridgeClient` API |
+| **PHP** | [examples/core-php](examples/core-php) | `Widget::dialog()`, `UploadHandler`, server-side scanning |
+| **Laravel** | [examples/laravel](examples/laravel) | `@scanbridgeDialog`, upload route, facade |
+
+Every example above was run with a real scanner before being listed. Other backends (Django, Rails, ASP.NET, Go, …) only need a file-upload endpoint; there is no example for them yet.
+
+**For users**, setup is two downloads: [NAPS2](https://www.naps2.com/download) and the [ScanBridge agent](https://github.com/tahir242/scanbridge/releases/latest), which installs itself when opened. The scanner screen in your app links to both when they are missing.
+
+**PHP has more:** a PHP SDK that runs NAPS2 on the server for back-office scanning, OCR and PDF conversion:
+
+```php
+$document = Scanner::connect()->scan(['driver' => 'twain', 'source' => 'duplex', 'dpi' => 300, 'format' => 'pdf', 'ocr' => true]);
+$document->save('/storage/documents/scan.pdf');
 ```
 
 ## Contents
@@ -33,7 +50,7 @@ $document->save('/storage/documents/scan.pdf');
 - [Requirements](#requirements)
 - [Install the agent](#install-the-agent) (each user's computer)
 - [Add a scanner to your Upload button](docs/embedding.md)
-- [Core PHP](#core-php) · [Laravel](#laravel) · [Other frameworks](#other-frameworks) · [JavaScript](#javascript)
+- [JavaScript, React, Next.js, Vue, Node](#javascript) · [Core PHP](#core-php) · [Laravel](#laravel) · [Other PHP frameworks](#other-php-frameworks)
 - [Platform support](#platform-support)
 - [Security](#security)
 - [Documentation](#documentation)
@@ -41,17 +58,17 @@ $document->save('/storage/documents/scan.pdf');
 
 ## How it works
 
-A web server cannot reach the scanner on a visitor's desk. ScanBridge puts a small **agent** on that computer. The browser talks to it over `http://127.0.0.1`, the agent runs NAPS2.Console, and the browser uploads the finished document to your PHP app.
+A web server cannot reach the scanner on a visitor's desk. ScanBridge puts a small **agent** on that computer. The browser talks to it over `http://127.0.0.1`, the agent runs NAPS2.Console, and the browser uploads the finished document to your app, whatever it is written in.
 
 ```
  User's computer                                              Your server
 ┌────────────────────────────────────────────────────┐      ┌───────────────────────┐
-│  Browser (your page + <scanbridge-scanner>)        │      │  PHP app              │
-│     │  REST + token, 127.0.0.1:17821   ▲ upload ───┼─────►│  UploadHandler /      │
-│     ▼                                  │           │      │  Laravel route        │
+│  Browser (your page + <scanbridge-scanner>)        │      │  Your backend         │
+│     │  REST + token, 127.0.0.1:17821   ▲ upload ───┼─────►│  Express, Next.js,    │
+│     ▼                                  │           │      │  Laravel, PHP, …      │
 │  ScanBridge agent ──► NAPS2.Console ──► scanner    │      │                       │
-│  (pairing, origin checks, job queue)               │      │  Scanner::connect()   │
-└────────────────────────────────────────────────────┘      │  (server-side NAPS2)  │
+│  (pairing, origin checks, job queue)               │      │  PHP only: server-    │
+└────────────────────────────────────────────────────┘      │  side NAPS2 scanning  │
                                                             └───────────────────────┘
 ```
 
@@ -81,9 +98,10 @@ A web server cannot reach the scanner on a visitor's desk. ScanBridge puts a sma
 
 | Where | Needs |
 |---|---|
-| PHP app | PHP 8.1+, `ext-json`, `ext-mbstring` (`ext-fileinfo` recommended). No other Composer dependencies. |
+| Your web app (browser scanning) | Any backend that accepts a file upload, and a current Chrome, Edge, Firefox or Safari. |
+| PHP SDK (optional) | PHP 8.1+, `ext-json`, `ext-mbstring` (`ext-fileinfo` recommended). No other Composer dependencies. |
 | User's computer (browser scanning) | [NAPS2](https://www.naps2.com/download) 8.x (tested with 8.6.1) and the ScanBridge agent (single executable, or Node.js 18.17+). |
-| Server (server-side scanning) | NAPS2 on the same machine, or a reachable agent. |
+| Server (server-side scanning, PHP) | NAPS2 on the same machine, or a reachable agent. |
 
 ## Install the agent
 
@@ -106,6 +124,60 @@ The first time a website asks to scan, the agent shows a 6-digit **pairing code*
 ```bash
 scanbridge-agent origins add https://app.example.com
 ```
+
+## JavaScript
+
+The scanner is a standard web component, so it works in any framework. Load it once in the browser
+(`npm install @scanbridge/client` once it is on npm, the CDN URL above, or copy [js/src](js/src) into your assets), then:
+
+**React / Next.js**, with the typed wrapper from [examples/react](examples/react/src/ScanBridgeScanner.tsx):
+
+```tsx
+<ScanBridgeScanner uploadUrl="/api/upload" onUploaded={(d) => console.log(d.response)} />
+// or receive the files yourself:
+<ScanBridgeScanner simple saveLabel="Attach" onSave={async (files) => { /* fetch, S3, … */ }} />
+```
+
+In Next.js the wrapper is a client component that imports the web component inside `useEffect`, because it cannot render on the server. See [examples/nextjs](examples/nextjs).
+
+**Vue**: mark the tag as a custom element (`isCustomElement: (tag) => tag === 'scanbridge-scanner'`), then:
+
+```vue
+<scanbridge-scanner upload-url="/api/upload" @scanbridge:uploaded="onUploaded" />
+```
+
+**Express** (or any Node server): accept a multipart upload in the field `document`:
+
+```js
+app.post('/api/upload', multer({ limits: { fileSize: 25e6 } }).any(), (req, res) => {
+  // check the content (PDF/JPEG/PNG/TIFF), store it under a random name, save a DB row
+  res.json({ files: [/* … */] });
+});
+```
+
+The full versions in [examples/express](examples/express) and [examples/nextjs](examples/nextjs/app/api/upload/route.ts) check the file's content and never trust its name.
+
+**Without the UI**, `ScanBridgeClient` drives the agent directly:
+
+```js
+import { ScanBridgeClient, uploadFiles } from '/assets/scanbridge/scanbridge.js';
+
+const client = new ScanBridgeClient();
+const status = await client.status();             // { reachable, paired, naps2, ... }
+if (!status.paired) {
+  const { pairingId } = await client.requestPairing();
+  await client.confirmPairing(pairingId, prompt('Code shown by the agent'));
+}
+const session = await client.createSession();
+await session.scan({ driver: 'wia', source: 'feeder', dpi: 300 }, { onProgress: (e) => console.log(e.message) });
+await session.rotate(session.pages[0].id, 90);
+await session.move(2, 0);
+await session.editPage(session.pages[0].id, { angle: -1.2, crop: { x: 0.03, y: 0.03, width: 0.94, height: 0.94 }, brightness: 10 });
+const result = await session.export({ format: 'pdf', ocr: 'eng' });
+await uploadFiles('/upload.php', result.files, { csrfToken });
+```
+
+Reference: [docs/javascript.md](docs/javascript.md). Agent REST API: [docs/agent.md](docs/agent.md).
 
 ## Core PHP
 
@@ -204,35 +276,13 @@ Storage::put('scans/scan.pdf', $document->contents());
 
 See [docs/laravel.md](docs/laravel.md) and [examples/laravel](examples/laravel).
 
-## Other frameworks
+## Other PHP frameworks
 
-The SDK has no framework dependencies. In Symfony, Slim, CodeIgniter and others:
+The PHP SDK has no framework dependencies. In Symfony, Slim, CodeIgniter and others:
 
 - register `ScanBridge\Scanner` as a service with a factory calling `Scanner::connect([...])`;
 - render the widget with `Widget::render()` (or write the `<scanbridge-scanner>` tag yourself) and pass your framework's CSRF token;
 - in your upload controller, call `(new UploadHandler($dir))->store($uploadedFile->getRealPath())` after your framework has validated the upload.
-
-## JavaScript
-
-```js
-import { ScanBridgeClient, uploadFiles } from '/assets/scanbridge/scanbridge.js';
-
-const client = new ScanBridgeClient();
-const status = await client.status();             // { reachable, paired, naps2, ... }
-if (!status.paired) {
-  const { pairingId } = await client.requestPairing();
-  await client.confirmPairing(pairingId, prompt('Code shown by the agent'));
-}
-const session = await client.createSession();
-await session.scan({ driver: 'wia', source: 'feeder', dpi: 300 }, { onProgress: (e) => console.log(e.message) });
-await session.rotate(session.pages[0].id, 90);
-await session.move(2, 0);
-await session.editPage(session.pages[0].id, { angle: -1.2, crop: { x: 0.03, y: 0.03, width: 0.94, height: 0.94 }, brightness: 10 });
-const result = await session.export({ format: 'pdf', ocr: 'eng' });
-await uploadFiles('/upload.php', result.files, { csrfToken });
-```
-
-Reference: [docs/javascript.md](docs/javascript.md). Agent REST API: [docs/agent.md](docs/agent.md).
 
 ## Platform support
 

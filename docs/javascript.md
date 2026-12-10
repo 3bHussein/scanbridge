@@ -65,6 +65,25 @@ Only one of Download, `attach()` and `upload()` runs at a time: a second call wh
 Events (bubbling, `composed`): `scanbridge:attached` (`detail.files`, `detail.input`), `scanbridge:ready`, `scanbridge:paired`, `scanbridge:scanned`, `scanbridge:edited` (`detail.page`, `detail.edits`), `scanbridge:exported`,
 `scanbridge:uploaded` (`detail.response`), `scanbridge:error` (`detail.code`, `detail.message`).
 
+## Frameworks
+
+`<scanbridge-scanner>` is a standard custom element. Register it once, in the browser, with
+`import '@scanbridge/client/ui'` (or a `<script type="module">` tag), then use the tag like any HTML element.
+Working, tested examples:
+
+| Stack | Example | Notes |
+|---|---|---|
+| React | [examples/react](../examples/react) | [`ScanBridgeScanner.tsx`](../examples/react/src/ScanBridgeScanner.tsx) is a typed wrapper: attributes become props, events become `onUploaded`, `onSaved`, `onError`, and `onSave` sets `saveHandler`. |
+| Next.js | [examples/nextjs](../examples/nextjs) | The same wrapper as a client component. It imports the element inside `useEffect` because custom elements cannot render on the server. Upload route: `app/api/upload/route.ts`. |
+| Vue 3 | [examples/vue](../examples/vue) | Set `compilerOptions.isCustomElement` for the tag; listen with `@scanbridge:saved`; set `saveHandler` on the template ref. |
+| Express | [examples/express](../examples/express) | Upload route with multer. Also the API for the React and Vue examples. |
+
+Upload contract for any backend: `POST` to `upload-url` as `multipart/form-data`, the file in the field `document`
+(`document[0]`, `document[1]`, … for several files; rename it with `upload-field`), with `Accept: application/json`. With `csrf-token`, the token is
+sent as the `_token` field and the `X-CSRF-Token` header. Reply `2xx` with JSON on success; on failure reply with
+`{ "error": { "message": "…" } }` and the scanner shows that message. Check the file's content server-side and
+store it under a name you generate.
+
 ## Client
 
 ```js

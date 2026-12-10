@@ -1,0 +1,14 @@
+{
+  "name": "scanbridge-example-express",
+  "private": true,
+  "type": "module",
+  "description": "Scan from the browser and upload to an Express server with ScanBridge.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@scanbridge/client": "file:../../js",
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  }
+}

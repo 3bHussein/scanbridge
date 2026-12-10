@@ -1,0 +1,23 @@
+{
+  "name": "scanbridge-example-react",
+  "private": true,
+  "type": "module",
+  "description": "Use the ScanBridge scanner in a React (Vite) app and send the files to your API.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@scanbridge/client": "file:../../js",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "scanbridge-example-nextjs",
+  "private": true,
+  "description": "Scan from the browser and upload to a Next.js route handler with ScanBridge.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@scanbridge/client": "file:../../js",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}

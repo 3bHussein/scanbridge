@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScanBridge + Express</title>
+  <!-- Without npm, load the same file from a CDN instead:
+       https://cdn.jsdelivr.net/gh/tahir242/scanbridge@v1.1.0/js/src/scanbridge-ui.js -->
+  <script type="module" src="/scanbridge/scanbridge-ui.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; color: #1b1f24; }
+    scanbridge-scanner { height: 640px; }
+    #log { margin-top: 1rem; color: #1f8a4c; }
+  </style>
+</head>
+<body>
+  <h1>Scan a document</h1>
+  <p>Scan, edit the pages, then press <b>Save to application</b>. The PDF is posted to <code>/api/upload</code>.</p>
+
+  <scanbridge-scanner upload-url="/api/upload" format="pdf" dpi="200"></scanbridge-scanner>
+  <p id="log" role="status"></p>
+
+  <script type="module">
+    const scanner = document.querySelector('scanbridge-scanner');
+    scanner.addEventListener('scanbridge:uploaded', (e) => {
+      const files = e.detail.response?.files ?? [];
+      document.querySelector('#log').textContent = `Saved on the server: ${files.map((f) => f.name).join(', ')}`;
+    });
+  </script>
+</body>
+</html>

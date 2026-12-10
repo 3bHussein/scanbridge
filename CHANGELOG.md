@@ -6,6 +6,16 @@ The PHP package, the agent (`@scanbridge/agent`) and the browser SDK (`@scanbrid
 
 ## [Unreleased]
 
+### Added
+- Examples for **React** (Vite), **Next.js** (App Router), **Vue 3** and **Express**, each tested with a real scanner, including a typed React wrapper (`ScanBridgeScanner.tsx`).
+- Docs: using the scanner from any framework, and the upload contract for any backend.
+
+### Changed
+- README: ScanBridge is presented as browser scanning for any web stack; PHP and Laravel remain fully supported.
+
+### Fixed
+- `<scanbridge-scanner>` now fills the height you give it (for example `style="height:640px"`) instead of leaving an empty area below its panel.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added
